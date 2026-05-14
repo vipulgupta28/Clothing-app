@@ -1,204 +1,273 @@
 import React from "react";
-import { View, Text, Image, StyleSheet, FlatList, TouchableOpacity, ScrollView } from "react-native";
+import {
+  View,
+  Text,
+  Image,
+  StyleSheet,
+  FlatList,
+  TouchableOpacity,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { useNavigation } from "@react-navigation/native";
-import { StackNavigationProp } from "@react-navigation/stack";
+import { useRouter } from "expo-router";
 import { useCart } from "./CartContext";
-import { RootStackParamList } from "../types";
-
-type CartNavigationProp = StackNavigationProp<RootStackParamList>;
 
 const Cart: React.FC = () => {
+  const router = useRouter();
   const { cart, removeFromCart, getTotalPrice } = useCart();
-  const navigation = useNavigation<CartNavigationProp>();
+  const total = getTotalPrice();
 
-  const handleDelete = (index: number) => {
-    removeFromCart(index);
-  };
-
-  const totalPrice = getTotalPrice();
+  if (cart.length === 0) {
+    return (
+      <SafeAreaView style={styles.safe} edges={["top"]}>
+        <View style={styles.header}>
+          <Text style={styles.heading}>My Bag</Text>
+        </View>
+        <View style={styles.emptyContainer}>
+          <Ionicons name="bag-outline" size={68} color="#ddd" />
+          <Text style={styles.emptyTitle}>Your bag is empty</Text>
+          <Text style={styles.emptySubtext}>Add items to get started</Text>
+          <TouchableOpacity
+            style={styles.shopBtn}
+            onPress={() => router.push("/")}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.shopBtnText}>CONTINUE SHOPPING</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
-      <View style={styles.container}>
-        <Text style={styles.heading}>Your Cart</Text>
-      {cart.length > 0 ? (
-        <>
-          <FlatList
-            data={cart}
-            keyExtractor={(item, index) => index.toString()}
-            renderItem={({ item, index }) => (
-              <View style={styles.cartItem}>
-                <Image source={{ uri: item.image }} style={styles.cartImage} />
-                <View style={styles.details}>
-                  <Text style={styles.description}>{item.description}</Text>
-                  <Text style={styles.price}>
-                    {item.price}
-                  </Text>
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      {/* Header */}
+      <View style={styles.header}>
+        <Text style={styles.heading}>My Bag</Text>
+        <Text style={styles.itemCount}>
+          {cart.reduce((s, i) => s + i.quantity, 0)}{" "}
+          {cart.reduce((s, i) => s + i.quantity, 0) === 1 ? "item" : "items"}
+        </Text>
+      </View>
 
-                  <Text style={styles.size}>Size: {item.size || "N/A"}</Text>
-                  <View style={styles.quantityContainer}>
-                    <Text style={styles.quantity}>Quantity: {item.quantity || 1}</Text>
-                    <TouchableOpacity onPress={() => handleDelete(index)} style={styles.deleteButton}>
-                      <Ionicons name="trash-outline" size={24} color="black" />
-                    </TouchableOpacity>
-                  </View>
-                </View>
+      {/* Cart items list */}
+      <FlatList
+        data={cart}
+        keyExtractor={(_, index) => index.toString()}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+        renderItem={({ item, index }) => (
+          <View style={styles.cartItem}>
+            <Image source={{ uri: item.image }} style={styles.cartImage} />
+            <View style={styles.itemDetails}>
+              <Text style={styles.itemDesc} numberOfLines={2}>
+                {item.description}
+              </Text>
+              <View style={styles.metaRow}>
+                <Text style={styles.metaChip}>Size: {item.size || "N/A"}</Text>
+                <Text style={styles.metaChip}>Qty: {item.quantity || 1}</Text>
               </View>
-            )}
-          />
-          <View style={styles.totalContainer}>
-            <Text style={styles.totalText}>Total:</Text>
-            <Text style={styles.totalPrice}>Rs. {totalPrice.toFixed(2)}</Text>
+              <Text style={styles.itemPrice}>{item.price}</Text>
+            </View>
+            <TouchableOpacity
+              style={styles.deleteBtn}
+              onPress={() => removeFromCart(index)}
+              activeOpacity={0.7}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Ionicons name="trash-outline" size={20} color="#ccc" />
+            </TouchableOpacity>
           </View>
-          <TouchableOpacity
-          onPress={()=>navigation.navigate("Checkout")} 
-          style={styles.checkoutButton}>
-            <Text style={styles.checkoutButtonText}>Proceed to Checkout</Text>
-          </TouchableOpacity>
-        </>
-      ) : (
-        <View>
-        <Text style={styles.emptyCartText}>Your cart is empty.</Text>
-        
-        <TouchableOpacity style={styles.continueShoppingButton} onPress={() => navigation.navigate("Home")}>
-          <Text style={styles.continueShoppingText}>Continue to Shop</Text>
-        </TouchableOpacity>
+        )}
+      />
+
+      {/* Sticky checkout footer */}
+      <View style={styles.footer}>
+        <View style={styles.totalRow}>
+          <Text style={styles.totalLabel}>Total</Text>
+          <Text style={styles.totalAmount}>₹{total.toFixed(2)}</Text>
         </View>
-      )}
+        <TouchableOpacity
+          style={styles.checkoutBtn}
+          onPress={() => router.push("/checkout")}
+          activeOpacity={0.85}
+        >
+          <Text style={styles.checkoutBtnText}>PROCEED TO CHECKOUT</Text>
+          <Ionicons name="arrow-forward" size={16} color="#fff" style={{ marginLeft: 8 }} />
+        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );
-}
+};
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#ffffff",
+  safe: { flex: 1, backgroundColor: "#fff" },
+
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "baseline",
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: "#f5f5f5",
   },
-  container: {
-    flex: 1,
-    backgroundColor: "#ffffff",
-    padding: 20,
-  },
+
   heading: {
-    fontSize: 28,
+    fontSize: 26,
     fontWeight: "700",
-    marginBottom: 24,
-    textAlign: "center",
-    color: "#1a1a1a",
+    color: "#111",
     letterSpacing: -0.5,
   },
+
+  itemCount: {
+    fontSize: 13,
+    color: "#bbb",
+    fontWeight: "500",
+  },
+
+  listContent: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 12,
+  },
+
   cartItem: {
     flexDirection: "row",
-    marginBottom: 20,
-    backgroundColor: "#ffffff",
     alignItems: "center",
+    marginBottom: 16,
+    backgroundColor: "#fafafa",
+    borderRadius: 16,
     padding: 12,
-    borderRadius: 12,
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 1,
-    },
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
-    elevation: 2,
   },
+
   cartImage: {
-    width: 120,
-    height: 120,
-    marginRight: 15,
-    borderRadius: 8,
+    width: 88,
+    height: 108,
+    borderRadius: 10,
+    backgroundColor: "#f0f0f0",
   },
-  details: {
+
+  itemDetails: {
     flex: 1,
+    marginLeft: 14,
   },
-  description: {
+
+  itemDesc: {
     fontSize: 14,
-    marginBottom: 5,
-    color: "#333",
-  },
-  price: {
-    fontSize: 14,
-    color: "black",
-    marginBottom: 5,
     fontWeight: "600",
+    color: "#111",
+    lineHeight: 20,
+    marginBottom: 8,
   },
-  size: {
-    fontSize: 14,
-    color: "#666",
-    marginBottom: 5,
-  },
-  quantityContainer: {
+
+  metaRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+    gap: 8,
+    marginBottom: 8,
   },
-  quantity: {
-    fontSize: 14,
-    color: "#666",
+
+  metaChip: {
+    fontSize: 11,
+    color: "#999",
+    backgroundColor: "#f0f0f0",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    overflow: "hidden",
   },
-  deleteButton: {
-    padding: 5,
+
+  itemPrice: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#111",
   },
-  totalContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 20,
-    paddingTop: 10,
+
+  deleteBtn: {
+    padding: 6,
+    alignSelf: "flex-start",
+  },
+
+  footer: {
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 110,
     borderTopWidth: 1,
-    borderTopColor: "#e0e0e0",
+    borderTopColor: "#f0f0f0",
+    backgroundColor: "#fff",
   },
-  totalText: {
-    fontSize: 18,
-    fontWeight: "bold",
-  },
-  totalPrice: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: "black",
-  },
-  checkoutButton: {
-    backgroundColor: "#000000",
-    paddingVertical: 16,
-    paddingHorizontal: 24,
+
+  totalRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
     alignItems: "center",
-    marginTop: 20,
-    borderRadius: 8,
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 4,
+    marginBottom: 16,
   },
-  checkoutButtonText: {
-    color: "#ffffff",
-    fontSize: 16,
-    fontWeight: "600",
-    letterSpacing: 0.5,
+
+  totalLabel: {
+    fontSize: 15,
+    color: "#888",
+    fontWeight: "500",
   },
-  emptyCartText: {
-    fontSize: 18,
-    color: "gray",
+
+  totalAmount: {
+    fontSize: 22,
+    fontWeight: "800",
+    color: "#111",
+  },
+
+  checkoutBtn: {
+    backgroundColor: "#111",
+    paddingVertical: 17,
+    borderRadius: 14,
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "center",
+  },
+
+  checkoutBtnText: {
+    color: "#fff",
+    fontSize: 14,
+    fontWeight: "700",
+    letterSpacing: 1,
+  },
+
+  emptyContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 40,
+    paddingBottom: 110,
+    gap: 8,
+  },
+
+  emptyTitle: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#222",
+    marginTop: 16,
+  },
+
+  emptySubtext: {
+    fontSize: 14,
+    color: "#bbb",
     textAlign: "center",
-    marginTop: 50,
   },
-   continueShoppingButton: {
-    backgroundColor: "black",
+
+  shopBtn: {
+    backgroundColor: "#111",
     paddingVertical: 15,
-    marginHorizontal: 20,
-    alignItems: "center",
-    marginBottom: 5,
+    paddingHorizontal: 32,
+    borderRadius: 12,
+    marginTop: 24,
   },
-  continueShoppingText: {
-    color: "white",
-    fontSize: 16,
-    fontWeight: "bold",
+
+  shopBtnText: {
+    color: "#fff",
+    fontSize: 13,
+    fontWeight: "700",
+    letterSpacing: 1,
   },
 });
 

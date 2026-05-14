@@ -8,13 +8,9 @@ import {
   TouchableOpacity,
   Dimensions,
 } from "react-native";
-import { useNavigation } from "@react-navigation/native";
-import { StackNavigationProp } from "@react-navigation/stack";
-import { RootStackParamList } from "../types";
+import { useRouter } from "expo-router";
 
-type SaleNavigationProp = StackNavigationProp<RootStackParamList>;
 const { width } = Dimensions.get("window");
-
 const CARD_WIDTH = width * 0.6;
 
 interface ProductItem {
@@ -61,31 +57,32 @@ const products: ProductItem[] = [
 ];
 
 const Sale: React.FC = () => {
-  const navigation = useNavigation<SaleNavigationProp>();
+  const router = useRouter();
 
   const renderItem = ({ item }: { item: ProductItem }) => (
     <TouchableOpacity
       style={styles.card}
+      activeOpacity={0.85}
       onPress={() =>
-        navigation.navigate("AddToBag", {
-          image: item.image,
-          description: item.title,
-          price: item.price,
-          id: item.id,
+        router.push({
+          pathname: "/addtobag",
+          params: {
+            image: item.image,
+            description: item.title,
+            price: item.price,
+            id: item.id,
+          },
         })
       }
     >
       <View style={styles.imageWrapper}>
         <Image source={{ uri: item.image }} style={styles.image} />
-
         <View style={styles.tag}>
           <Text style={styles.tagText}>{item.tag}</Text>
         </View>
       </View>
-
       <Text style={styles.brand}>{item.brand}</Text>
       <Text style={styles.title}>{item.title}</Text>
-
       <View style={styles.priceRow}>
         <Text style={styles.price}>{item.price}</Text>
         <Text style={styles.oldPrice}>{item.oldPrice}</Text>
@@ -99,7 +96,6 @@ const Sale: React.FC = () => {
         <Text style={styles.heading}>SALE</Text>
         <Text style={styles.seeAll}>View all</Text>
       </View>
-
       <FlatList
         key="sale-horizontal"
         data={products}
@@ -114,93 +110,39 @@ const Sale: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-    container: {
-      marginTop: 35,
-    },
-  
-    headerRow: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      paddingHorizontal: 16,
-      marginBottom: 18,
-    },
-  
-    heading: {
-      fontSize: 20,
-      fontWeight: "700",
-      letterSpacing: 1,
-    },
-  
-    seeAll: {
-      color: "#aaa",
-      fontSize: 14,
-    },
-  
-    card: {
-      width: width * 0.6,
-      marginRight: 16,
-    },
-  
-    imageWrapper: {
-      position: "relative",
-    },
-  
-    image: {
-      width: "100%",
-      height: 260,
-      borderRadius: 8,
-    },
-  
-    tag: {
-      position: "absolute",
-      top: 10,
-      left: 10,
-      backgroundColor: "#e53935",
-      paddingHorizontal: 8,
-      paddingVertical: 4,
-      borderRadius: 4,
-    },
-  
-    tagText: {
-      color: "#fff",
-      fontSize: 10,
-      fontWeight: "700",
-    },
-  
-    brand: {
-      fontSize: 10,
-      color: "#888",
-      marginTop: 10,
-      textTransform: "uppercase",
-    },
-  
-    title: {
-      fontSize: 15,
-      fontWeight: "700",
-      marginTop: 4,
-    },
-  
-    priceRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      marginTop: 6,
-    },
-  
-    price: {
-      fontSize: 15,
-      fontWeight: "700",
-      color: "#000",
-    },
-  
-    oldPrice: {
-      marginLeft: 8,
-      fontSize: 13,
-      color: "#888",
-      textDecorationLine: "line-through",
-    },
-  });
-  
-
+  container: { marginTop: 35 },
+  headerRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    marginBottom: 18,
+  },
+  heading: { fontSize: 20, fontWeight: "700", letterSpacing: 1 },
+  seeAll: { color: "#aaa", fontSize: 14 },
+  card: { width: CARD_WIDTH, marginRight: 16 },
+  imageWrapper: { position: "relative" },
+  image: { width: "100%", height: 260, borderRadius: 8 },
+  tag: {
+    position: "absolute",
+    top: 10,
+    left: 10,
+    backgroundColor: "#111",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 4,
+  },
+  tagText: { color: "#fff", fontSize: 10, fontWeight: "700" },
+  brand: { fontSize: 10, color: "#888", marginTop: 10, textTransform: "uppercase" },
+  title: { fontSize: 15, fontWeight: "700", marginTop: 4 },
+  priceRow: { flexDirection: "row", alignItems: "center", marginTop: 6 },
+  price: { fontSize: 15, fontWeight: "700", color: "#000" },
+  oldPrice: {
+    marginLeft: 8,
+    fontSize: 13,
+    color: "#aaa",
+    textDecorationLine: "line-through",
+  },
+});
 
 export default Sale;

@@ -5,14 +5,32 @@ const categories = ["Clothing", "Pants", "Shoes", "Accessories", "Watches", "Bag
 
 const Headline: React.FC = () => {
   const [activeIndex, setActiveIndex] = useState(0);
-  const underlineAnim = useRef(new Animated.Value(0)).current;
+  const underlineX = useRef(new Animated.Value(0)).current;
+  const underlineW = useRef(new Animated.Value(0)).current;
+  const tabLayouts = useRef<{ x: number; width: number }[]>([]);
+
+  const animateTo = (index: number) => {
+    const layout = tabLayouts.current[index];
+    if (!layout) return;
+    Animated.parallel([
+      Animated.spring(underlineX, {
+        toValue: layout.x,
+        useNativeDriver: false,
+        damping: 18,
+        stiffness: 220,
+      }),
+      Animated.spring(underlineW, {
+        toValue: layout.width,
+        useNativeDriver: false,
+        damping: 18,
+        stiffness: 220,
+      }),
+    ]).start();
+  };
 
   const handlePress = (index: number) => {
     setActiveIndex(index);
-    Animated.spring(underlineAnim, {
-      toValue: index * 100, // spacing between tabs
-      useNativeDriver: false,
-    }).start();
+    animateTo(index);
   };
 
   return (
@@ -26,6 +44,15 @@ const Headline: React.FC = () => {
           <TouchableOpacity
             key={index}
             onPress={() => handlePress(index)}
+            activeOpacity={0.7}
+            onLayout={(e) => {
+              const { x, width } = e.nativeEvent.layout;
+              tabLayouts.current[index] = { x, width };
+              if (index === 0) {
+                underlineX.setValue(x);
+                underlineW.setValue(width);
+              }
+            }}
             style={styles.tab}
           >
             <Text style={[styles.text, activeIndex === index && styles.activeText]}>
@@ -34,12 +61,8 @@ const Headline: React.FC = () => {
           </TouchableOpacity>
         ))}
 
-        {/* Underline Indicator */}
         <Animated.View
-          style={[
-            styles.underline,
-            { transform: [{ translateX: underlineAnim }] },
-          ]}
+          style={[styles.underline, { left: underlineX, width: underlineW }]}
         />
       </ScrollView>
     </View>
@@ -53,18 +76,18 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
   },
   container: {
-    paddingHorizontal: 15,
+    paddingHorizontal: 16,
     alignItems: "center",
   },
   tab: {
-    marginRight: 28,
+    marginRight: 24,
     paddingVertical: 14,
   },
   text: {
-    fontSize: 14,
-    color: "#999",
+    fontSize: 13,
+    color: "#bbb",
     fontWeight: "600",
-    letterSpacing: 1,
+    letterSpacing: 0.8,
   },
   activeText: {
     color: "#000",
@@ -72,10 +95,9 @@ const styles = StyleSheet.create({
   underline: {
     position: "absolute",
     bottom: 0,
-    left: 15,
-    width: 70,
     height: 2,
     backgroundColor: "#000",
+    borderRadius: 1,
   },
 });
 

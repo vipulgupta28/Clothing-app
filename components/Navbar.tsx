@@ -13,37 +13,27 @@ import {
   Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { FontAwesome, MaterialIcons } from "@expo/vector-icons";
-import { useNavigation } from "@react-navigation/native";
+import { FontAwesome } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-
-
-import { StackNavigationProp } from "@react-navigation/stack";
-import { useCart } from "./CartContext";
-import { RootStackParamList } from "../types";
-
 import { Feather, Ionicons } from "@expo/vector-icons";
+import { useCart } from "./CartContext";
 
 const { width } = Dimensions.get("window");
 
-type NavbarNavigationProp = StackNavigationProp<RootStackParamList>;
-
 const Navbar: React.FC = () => {
-  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [dropdowns, setDropdowns] = useState<{ [key: string]: boolean }>({});
-  const navigation = useNavigation<NavbarNavigationProp>();
   const { cartCount } = useCart();
   const slideAnim = useRef(new Animated.Value(-width * 0.85)).current;
   const dropdownHeights = useRef<{ [key: string]: Animated.Value }>({});
-
-  const router = useRouter()
+  const router = useRouter();
 
   const openSidebar = () => {
     setIsSidebarOpen(true);
     Animated.timing(slideAnim, {
       toValue: 0,
-      duration: 200,
-      easing: Easing.inOut(Easing.ease),
+      duration: 220,
+      easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start();
   };
@@ -52,7 +42,7 @@ const Navbar: React.FC = () => {
     Animated.timing(slideAnim, {
       toValue: -width * 0.85,
       duration: 200,
-      easing: Easing.inOut(Easing.ease),
+      easing: Easing.in(Easing.cubic),
       useNativeDriver: true,
     }).start(() => setIsSidebarOpen(false));
   };
@@ -61,27 +51,14 @@ const Navbar: React.FC = () => {
     if (!dropdownHeights.current[category]) {
       dropdownHeights.current[category] = new Animated.Value(0);
     }
-
     const isOpen = dropdowns[category];
-    const targetHeight = isOpen ? 0 : 120;
-
     Animated.timing(dropdownHeights.current[category], {
-      toValue: targetHeight,
-      duration: 300,
+      toValue: isOpen ? 0 : 130,
+      duration: 260,
       easing: Easing.inOut(Easing.ease),
       useNativeDriver: false,
     }).start();
-
-    setDropdowns((prev) => ({
-      ...prev,
-      [category]: !prev[category],
-    }));
-  };
-
-  const navigateAndCloseSidebar = (screen: keyof RootStackParamList) => {
-    closeSidebar();
-    // Type assertion needed because TypeScript can't narrow dynamic screen names
-    navigation.navigate(screen as never);
+    setDropdowns((prev) => ({ ...prev, [category]: !prev[category] }));
   };
 
   const renderDropdownItems = (category: string) => {
@@ -91,12 +68,8 @@ const Navbar: React.FC = () => {
       Accessories: ["Belts", "Watches", "Sunglasses", "Hats"],
       Sneakers: ["Running Shoes", "Casual Shoes", "Formal Shoes"],
     };
-
     return items[category].map((item, index) => (
-      <TouchableOpacity
-        key={index}
-        onPress={() => navigateAndCloseSidebar("ProductsPage")}
-      >
+      <TouchableOpacity key={index} onPress={closeSidebar}>
         <Text style={styles.dropdownText}>{item}</Text>
       </TouchableOpacity>
     ));
@@ -107,26 +80,23 @@ const Navbar: React.FC = () => {
       <SafeAreaView edges={["top"]} style={styles.safeArea}>
         <StatusBar barStyle="dark-content" backgroundColor="#fff" />
         <View style={styles.navbar}>
-          
-          {/* Left Hamburger */}
           <TouchableOpacity style={styles.leftIcon} onPress={openSidebar}>
-            <Feather name="menu" size={26} color="#111" />
+            <Feather name="menu" size={24} color="#111" />
           </TouchableOpacity>
 
-          {/* Center Logo */}
           <View style={styles.logoWrapper} pointerEvents="none">
             <Text style={styles.logo}>REBORNE</Text>
           </View>
 
-          {/* Right Icons */}
           <View style={styles.rightIcons}>
-          <TouchableOpacity onPress={() => router.push("/search")}>
-  <Ionicons name="search-outline" size={24} color="#111" />
-</TouchableOpacity>
-
-
-            <TouchableOpacity onPress={() => router.push("/cart")} style={{ marginLeft: 18 }}>
-              <Feather name="shopping-bag" size={23} color="#111" />
+            <TouchableOpacity onPress={() => router.push("/search")}>
+              <Ionicons name="search-outline" size={23} color="#111" />
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => router.push("/cart")}
+              style={{ marginLeft: 18 }}
+            >
+              <Feather name="shopping-bag" size={22} color="#111" />
               {cartCount > 0 && (
                 <View style={styles.cartBadge}>
                   <Text style={styles.cartBadgeText}>{cartCount}</Text>
@@ -148,70 +118,58 @@ const Navbar: React.FC = () => {
             <Animated.View
               style={[styles.sidebar, { transform: [{ translateX: slideAnim }] }]}
             >
-             {/* HEADER */}
-<View style={styles.sidebarHeader}>
-  <Text style={styles.brand}>REBORNE</Text>
-</View>
+              <View style={styles.sidebarHeader}>
+                <Text style={styles.brand}>REBORNE</Text>
+              </View>
 
-{/* SHOP SECTION */}
-<Text style={styles.sectionTitle}>SHOP</Text>
+              <Text style={styles.sectionTitle}>SHOP</Text>
 
-{["Men", "Women", "Accessories", "Sneakers"].map((category, index) => (
-  <View key={index}>
-    <TouchableOpacity
-      onPress={() => toggleDropdown(category)}
-      style={styles.dropdownButton}
-    >
-      <Text style={styles.sidebarText}>{category}</Text>
-      <FontAwesome
-        name={dropdowns[category] ? "chevron-up" : "chevron-down"}
-        size={14}
-        color="#666"
-      />
-    </TouchableOpacity>
+              {["Men", "Women", "Accessories", "Sneakers"].map((category, index) => (
+                <View key={index}>
+                  <TouchableOpacity
+                    onPress={() => toggleDropdown(category)}
+                    style={styles.dropdownButton}
+                  >
+                    <Text style={styles.sidebarText}>{category}</Text>
+                    <FontAwesome
+                      name={dropdowns[category] ? "chevron-up" : "chevron-down"}
+                      size={13}
+                      color="#999"
+                    />
+                  </TouchableOpacity>
+                  <Animated.View
+                    style={[
+                      styles.dropdownContainer,
+                      { height: dropdownHeights.current[category] || 0 },
+                    ]}
+                  >
+                    {renderDropdownItems(category)}
+                  </Animated.View>
+                </View>
+              ))}
 
-    <Animated.View
-      style={[
-        styles.dropdownContainer,
-        { height: dropdownHeights.current[category] || 0 },
-      ]}
-    >
-      {renderDropdownItems(category)}
-    </Animated.View>
-  </View>
-))}
+              <Text style={styles.sectionTitle}>ACCOUNT</Text>
+              <TouchableOpacity style={styles.menuItem}>
+                <Text style={styles.menuText}>My Account</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.menuItem}>
+                <Text style={styles.menuText}>My Orders</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.menuItem}>
+                <Text style={styles.menuText}>Wishlist</Text>
+              </TouchableOpacity>
 
-{/* ACCOUNT SECTION */}
-<Text style={styles.sectionTitle}>ACCOUNT</Text>
+              <Text style={styles.sectionTitle}>EXPLORE</Text>
+              <TouchableOpacity style={styles.menuItem}>
+                <Text style={styles.menuText}>Blogs</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.menuItem}>
+                <Text style={styles.menuText}>Newsletter</Text>
+              </TouchableOpacity>
 
-<TouchableOpacity style={styles.menuItem}>
-  <Text style={styles.menuText}>My Account</Text>
-</TouchableOpacity>
-
-<TouchableOpacity style={styles.menuItem}>
-  <Text style={styles.menuText}>My Orders</Text>
-</TouchableOpacity>
-
-<TouchableOpacity style={styles.menuItem}>
-  <Text style={styles.menuText}>Wishlist</Text>
-</TouchableOpacity>
-
-{/* CONTENT SECTION */}
-<Text style={styles.sectionTitle}>EXPLORE</Text>
-
-<TouchableOpacity style={styles.menuItem}>
-  <Text style={styles.menuText}>Blogs</Text>
-</TouchableOpacity>
-
-<TouchableOpacity style={styles.menuItem}>
-  <Text style={styles.menuText}>Newsletter</Text>
-</TouchableOpacity>
-
-{/* FOOTER */}
-<View style={styles.sidebarFooter}>
-  <Text style={styles.footerText}>© 2026 Apollo</Text>
-</View>
-
+              <View style={styles.sidebarFooter}>
+                <Text style={styles.footerText}>© 2026 REBORNE</Text>
+              </View>
             </Animated.View>
           </SafeAreaView>
         </TouchableWithoutFeedback>
@@ -225,39 +183,22 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     paddingTop: Platform.OS === "android" ? StatusBar.currentHeight : 0,
   },
-
   navbar: {
-    height: 60,
+    height: 58,
     justifyContent: "center",
     backgroundColor: "#fff",
     borderBottomWidth: 1,
-    borderBottomColor: "#eee",
+    borderBottomColor: "#f0f0f0",
   },
-
-  leftIcon: {
-    position: "absolute",
-    left: 16,
-  },
-
-  logoWrapper: {
-    position: "absolute",
-    alignSelf: "center",
-  },
-
-  logo: {
-    fontSize: 22,
-    fontWeight: "700",
-    letterSpacing: 2,
-    color: "#111",
-  },
-
+  leftIcon: { position: "absolute", left: 16 },
+  logoWrapper: { position: "absolute", alignSelf: "center" },
+  logo: { fontSize: 20, fontWeight: "700", letterSpacing: 3, color: "#111" },
   rightIcons: {
     position: "absolute",
     right: 16,
     flexDirection: "row",
     alignItems: "center",
   },
-
   cartBadge: {
     position: "absolute",
     top: -6,
@@ -269,104 +210,53 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-
-  cartBadgeText: {
-    color: "#fff",
-    fontSize: 10,
-    fontWeight: "700",
-  },
-
-  overlay: {
-    flex: 1,
-    flexDirection: "row",
-  },
-
-  overlayTouchArea: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
-  },
+  cartBadgeText: { color: "#fff", fontSize: 10, fontWeight: "700" },
   sidebarContainer: {
     flex: 1,
-   
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-    justifyContent: "flex-start",
+    backgroundColor: "rgba(0,0,0,0.45)",
   },
   sidebar: {
-    width: width * 0.85,
+    width: width * 0.82,
     height: "100%",
-    
-    backgroundColor: "#FAFAFA",
-    paddingHorizontal: 20,
-    paddingTop: 30,
+    backgroundColor: "#fff",
+    paddingHorizontal: 24,
+    paddingTop: 40,
   },
-  
-  sidebarHeader: {
-    marginBottom: 25,
-  },
-  
-  brand: {
-    fontSize: 26,
-    fontWeight: "700",
-    color: "#111",
-  },
-  
+  sidebarHeader: { marginBottom: 28 },
+  brand: { fontSize: 24, fontWeight: "700", letterSpacing: 2, color: "#111" },
   sectionTitle: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "600",
-    color: "#888",
-    letterSpacing: 1,
-    marginTop: 25,
-    marginBottom: 10,
+    color: "#999",
+    letterSpacing: 1.5,
+    marginTop: 28,
+    marginBottom: 8,
+    textTransform: "uppercase",
   },
-  
   dropdownButton: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: 14,
+    paddingVertical: 15,
     borderBottomWidth: 1,
-    borderBottomColor: "#eee",
+    borderBottomColor: "#f0f0f0",
   },
-  
-  sidebarText: {
-    fontSize: 18,
-    fontWeight: "500",
-    color: "#111",
-  },
-  
-  dropdownContainer: {
-    overflow: "hidden",
-    paddingLeft: 10,
-  },
-  
+  sidebarText: { fontSize: 17, fontWeight: "500", color: "#111" },
+  dropdownContainer: { overflow: "hidden", paddingLeft: 12 },
   dropdownText: {
-    fontSize: 18,
-    fontWeight:600,
-    color: "red",
-    paddingVertical: 8,
-  },
-  
-  menuItem: {
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: "#eee",
-  },
-  
-  menuText: {
     fontSize: 15,
-    color: "#222",
+    fontWeight: "500",
+    color: "#444",
+    paddingVertical: 9,
   },
-  
-  sidebarFooter: {
-    marginTop: 40,
-    alignItems: "center",
+  menuItem: {
+    paddingVertical: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: "#f0f0f0",
   },
-  
-  footerText: {
-    fontSize: 12,
-    color: "#aaa",
-  },
-  
+  menuText: { fontSize: 15, color: "#222" },
+  sidebarFooter: { marginTop: 48, alignItems: "center" },
+  footerText: { fontSize: 12, color: "#ccc", letterSpacing: 1 },
 });
 
 export default Navbar;

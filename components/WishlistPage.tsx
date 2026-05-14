@@ -7,202 +7,289 @@ import {
   Image,
   TouchableOpacity,
   Alert,
+  Dimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Picker } from "@react-native-picker/picker";
+import { Ionicons } from "@expo/vector-icons";
 import { useWishlist } from "./WishlistContext";
 import { useCart } from "./CartContext";
-import { Ionicons } from "@expo/vector-icons";
 import { Product } from "../types";
+
+const { width } = Dimensions.get("window");
+const CARD_W = (width - 48) / 2;
+const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
 
 const WishlistPage: React.FC = () => {
   const { wishlist, removeFromWishlist } = useWishlist();
   const { addToCart } = useCart();
-  const [selectedSizes, setSelectedSizes] = useState<{ [key: string]: string | null }>({});
-
-  const handleDelete = (item: Product) => {
-    removeFromWishlist(item.id);
-  };
-
-  const sizes = ["XS", "S", "M", "L", "XL", "XXL"];
+  const [selectedSizes, setSelectedSizes] = useState<Record<string, string>>({});
 
   const handleAddToCart = (item: Product) => {
-    const selectedSize = selectedSizes[item.id];
-    if (selectedSize) {
-      addToCart({
-        image: item.URL,
-        price: item.PRICE,
-        description: item.DES,
-        size: selectedSize,
-        id: item.id,
-      });
-      Alert.alert("Success", "Item added to cart!");
-    } else {
-      Alert.alert("HOLA!!", "Please select a size before adding to cart");
+    const size = selectedSizes[item.id];
+    if (!size) {
+      Alert.alert("Select a size", "Please pick a size before adding to bag.");
+      return;
     }
-  };
-
-  const handleSizeChange = (itemId: string, size: string | null) => {
-    setSelectedSizes((prev) => ({
-      ...prev,
-      [itemId]: size,
-    }));
+    addToCart({
+      image: item.URL,
+      price: item.PRICE,
+      description: item.DES,
+      size,
+      id: item.id,
+    });
+    Alert.alert("Added!", `${item.DES} (${size}) added to bag.`);
   };
 
   const renderItem = ({ item }: { item: Product }) => {
+    const selectedSize = selectedSizes[item.id];
+
     return (
       <View style={styles.card}>
-        <Image source={{ uri: item.URL }} style={styles.image} />
-        <TouchableOpacity
-          style={styles.deleteButton}
-          onPress={() => handleDelete(item)}
-        >
-          <Ionicons name="trash-outline" size={20} color="black" />
-        </TouchableOpacity>
-        <Text style={styles.name}>{item.DES}</Text>
-        <Text style={styles.price}>{item.PRICE}</Text>
-
-        <Text style={styles.sizeText}>Size</Text>
-        <View style={styles.dropdownContainer}>
-          <Picker
-            selectedValue={selectedSizes[item.id] || null}
-            onValueChange={(value) => handleSizeChange(item.id, value)}
-            style={styles.dropdown}
+        {/* Product image */}
+        <View style={styles.imageWrapper}>
+          <Image source={{ uri: item.URL }} style={styles.image} />
+          <TouchableOpacity
+            style={styles.removeBtn}
+            onPress={() => removeFromWishlist(item.id)}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Picker.Item label="Select Size" value={null} />
-            {sizes.map((size) => (
-              <Picker.Item key={size} label={size} value={size} />
-            ))}
-          </Picker>
+            <Ionicons name="close" size={14} color="#fff" />
+          </TouchableOpacity>
         </View>
 
+        {/* Info */}
+        <Text style={styles.name} numberOfLines={2}>
+          {item.DES}
+        </Text>
+        <Text style={styles.price}>{item.PRICE}</Text>
+
+        {/* Size picker */}
+        <View style={styles.sizeRow}>
+          {SIZES.map((s) => (
+            <TouchableOpacity
+              key={s}
+              style={[styles.sizeBtn, selectedSize === s && styles.sizeBtnActive]}
+              onPress={() => setSelectedSizes((prev) => ({ ...prev, [item.id]: s }))}
+              activeOpacity={0.75}
+            >
+              <Text style={[styles.sizeTxt, selectedSize === s && styles.sizeTxtActive]}>
+                {s}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {/* Add to cart */}
         <TouchableOpacity
-          style={styles.addToCartButton}
+          style={styles.addBtn}
           onPress={() => handleAddToCart(item)}
+          activeOpacity={0.85}
         >
-          <Text style={styles.buttonText}>Add To Cart</Text>
+          <Text style={styles.addBtnText}>Add to Bag</Text>
         </TouchableOpacity>
       </View>
     );
   };
 
-  return (
-    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
-      <View style={styles.container}>
-        <Text style={styles.title}>My Wishlist</Text>
-      {wishlist.length > 0 ? (
-        <FlatList
-          data={wishlist}
-          renderItem={renderItem}
-          keyExtractor={(item) => item.id.toString()}
-          numColumns={2}
-          contentContainerStyle={styles.grid}
-        />
-      ) : (
-        <View style={styles.emptyContainer}>
-          <Text style={styles.emptyText}>Your wishlist is empty</Text>
+  if (wishlist.length === 0) {
+    return (
+      <SafeAreaView style={styles.safe} edges={["top"]}>
+        <View style={styles.header}>
+          <Text style={styles.heading}>Saved Items</Text>
         </View>
-      )}
+        <View style={styles.emptyContainer}>
+          <Ionicons name="heart-outline" size={64} color="#ddd" />
+          <Text style={styles.emptyTitle}>Nothing saved yet</Text>
+          <Text style={styles.emptySubtext}>Tap the heart icon on any product to save it here</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <View style={styles.header}>
+        <Text style={styles.heading}>Saved Items</Text>
+        <Text style={styles.itemCount}>{wishlist.length}</Text>
       </View>
+
+      <FlatList
+        data={wishlist}
+        renderItem={renderItem}
+        keyExtractor={(item) => item.id.toString()}
+        numColumns={2}
+        contentContainerStyle={styles.grid}
+        columnWrapperStyle={styles.columnWrapper}
+        showsVerticalScrollIndicator={false}
+      />
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#ffffff",
+  safe: { flex: 1, backgroundColor: "#fff" },
+
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: "#f5f5f5",
   },
-  container: {
-    flex: 1,
-    padding: 16,
-    backgroundColor: "#ffffff",
-  },
-  title: {
-    fontSize: 28,
+
+  heading: {
+    fontSize: 26,
     fontWeight: "700",
-    marginBottom: 20,
-    paddingHorizontal: 4,
-    color: "#1a1a1a",
+    color: "#111",
     letterSpacing: -0.5,
   },
-  grid: {
-    paddingHorizontal: 5,
+
+  itemCount: {
+    fontSize: 13,
+    color: "#bbb",
+    fontWeight: "600",
+    backgroundColor: "#f5f5f5",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 10,
+    overflow: "hidden",
   },
-  card: {
-    width: "50%",
-    backgroundColor: "#ffffff",
+
+  grid: {
+    paddingHorizontal: 12,
+    paddingTop: 16,
+    paddingBottom: 110,
+  },
+
+  columnWrapper: {
+    justifyContent: "space-between",
     marginBottom: 16,
-    padding: 8,
-    borderRadius: 12,
+  },
+
+  card: {
+    width: CARD_W,
+    backgroundColor: "#fff",
+    borderRadius: 14,
+    overflow: "hidden",
     shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
     elevation: 3,
   },
+
+  imageWrapper: {
+    position: "relative",
+  },
+
   image: {
     width: "100%",
-    height: 250,
+    height: CARD_W * 1.2,
     resizeMode: "cover",
   },
-  deleteButton: {
+
+  removeBtn: {
     position: "absolute",
-    top: 10,
-    right: 10,
-    padding: 5,
-    borderRadius: 20,
-    width: 30,
-    height: 30,
-    alignItems: "center",
+    top: 8,
+    right: 8,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    borderRadius: 12,
+    width: 24,
+    height: 24,
     justifyContent: "center",
-    backgroundColor: "rgba(255, 255, 255, 0.8)",
+    alignItems: "center",
   },
+
   name: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "600",
-    marginTop: 8,
-  },
-  price: {
-    fontSize: 14,
-    color: "#333",
-    fontWeight: "bold",
-    marginTop: 4,
-  },
-  dropdownContainer: {
-    backgroundColor: "white",
-    borderWidth: 1,
-    borderColor: "#ccc",
-    marginTop: 8,
-    width: "100%",
-  },
-  dropdown: {
-    height: 50,
-    justifyContent: "center",
-  },
-  addToCartButton: {
-    backgroundColor: "black",
+    color: "#111",
+    lineHeight: 17,
     marginTop: 10,
+    paddingHorizontal: 10,
+  },
+
+  price: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#111",
+    marginTop: 4,
+    paddingHorizontal: 10,
+  },
+
+  sizeRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 5,
+    paddingHorizontal: 10,
+    marginTop: 10,
+  },
+
+  sizeBtn: {
+    borderWidth: 1,
+    borderColor: "#e8e8e8",
+    borderRadius: 5,
+    paddingVertical: 4,
+    paddingHorizontal: 7,
+  },
+
+  sizeBtnActive: {
+    backgroundColor: "#111",
+    borderColor: "#111",
+  },
+
+  sizeTxt: {
+    fontSize: 10,
+    color: "#888",
+    fontWeight: "500",
+  },
+
+  sizeTxtActive: {
+    color: "#fff",
+    fontWeight: "700",
+  },
+
+  addBtn: {
+    backgroundColor: "#111",
+    marginHorizontal: 10,
+    marginTop: 10,
+    marginBottom: 10,
     paddingVertical: 10,
+    borderRadius: 8,
     alignItems: "center",
   },
-  buttonText: {
-    color: "white",
+
+  addBtnText: {
+    color: "#fff",
+    fontSize: 12,
+    fontWeight: "700",
+    letterSpacing: 0.5,
   },
-  sizeText: {
-    color: "black",
-  },
+
   emptyContainer: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
+    paddingHorizontal: 40,
+    paddingBottom: 110,
+    gap: 10,
   },
-  emptyText: {
-    fontSize: 18,
-    color: "#666",
+
+  emptyTitle: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#222",
+    marginTop: 16,
+  },
+
+  emptySubtext: {
+    fontSize: 14,
+    color: "#bbb",
+    textAlign: "center",
+    lineHeight: 20,
   },
 });
 

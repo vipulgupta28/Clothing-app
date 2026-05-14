@@ -5,8 +5,8 @@ import {
   StyleSheet,
   Image,
   Dimensions,
-  Animated,
   ScrollView,
+  TouchableOpacity,
 } from "react-native";
 
 const { width } = Dimensions.get("window");
@@ -41,59 +41,53 @@ const slides = [
 const Solar: React.FC = () => {
   const scrollRef = useRef<ScrollView>(null);
   const [index, setIndex] = useState(0);
-  const scrollX = useRef(new Animated.Value(0)).current;
 
-  // 🔁 Auto Slide
   useEffect(() => {
     const interval = setInterval(() => {
-      const nextIndex = (index + 1) % slides.length;
-      scrollRef.current?.scrollTo({ x: nextIndex * width, animated: true });
-      setIndex(nextIndex);
+      const next = (index + 1) % slides.length;
+      scrollRef.current?.scrollTo({ x: next * width, animated: true });
+      setIndex(next);
     }, 3500);
-
     return () => clearInterval(interval);
   }, [index]);
 
   return (
-    <View>
+    <View style={styles.wrapper}>
       <ScrollView
         ref={scrollRef}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
-        onScroll={Animated.event(
-          [{ nativeEvent: { contentOffset: { x: scrollX } } }],
-          { useNativeDriver: false }
-        )}
         onMomentumScrollEnd={(e) => {
-          const newIndex = Math.round(
-            e.nativeEvent.contentOffset.x / width
-          );
+          const newIndex = Math.round(e.nativeEvent.contentOffset.x / width);
           setIndex(newIndex);
         }}
+        scrollEventThrottle={16}
       >
         {slides.map((slide, i) => (
           <View key={i} style={styles.slide}>
             <Image source={{ uri: slide.image }} style={styles.image} />
-
-            {/* Overlay */}
             <View style={styles.overlay}>
-              <Text style={styles.title}>{slide.title}</Text>
-              <Text style={styles.subtitle}>{slide.subtitle}</Text>
-              <Text style={styles.link}>VIEW COLLECTION →</Text>
+              <View style={styles.overlayContent}>
+                <Text style={styles.title}>{slide.title}</Text>
+                <Text style={styles.subtitle}>{slide.subtitle}</Text>
+                <TouchableOpacity style={styles.ctaBtn} activeOpacity={0.85}>
+                  <Text style={styles.ctaText}>VIEW COLLECTION</Text>
+                </TouchableOpacity>
+              </View>
             </View>
           </View>
         ))}
       </ScrollView>
 
-      {/* Pagination Bars */}
+      {/* Pagination dots */}
       <View style={styles.pagination}>
         {slides.map((_, i) => (
           <View
             key={i}
             style={[
-              styles.bar,
-              { opacity: i === index ? 1 : 0.3 },
+              styles.dot,
+              i === index ? styles.dotActive : styles.dotInactive,
             ]}
           />
         ))}
@@ -102,53 +96,86 @@ const Solar: React.FC = () => {
   );
 };
 
-
 const styles = StyleSheet.create({
+  wrapper: {
+    position: "relative",
+  },
+
   slide: {
     width,
-    height: 260,
+    height: 300,
   },
+
   image: {
     width: "100%",
     height: "100%",
+    resizeMode: "cover",
   },
+
   overlay: {
-    position: "absolute",
-    bottom: 40,
-    left: 20,
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0,0,0,0.28)",
+    justifyContent: "flex-end",
   },
+
+  overlayContent: {
+    padding: 24,
+    paddingBottom: 36,
+  },
+
   title: {
     color: "#fff",
-    fontSize: 28,
-    fontWeight: "700",
+    fontSize: 26,
+    fontWeight: "800",
+    letterSpacing: 0.5,
   },
+
   subtitle: {
-    color: "#fff",
-    fontSize: 22,
-    marginVertical: 4,
-  },
-  link: {
-    color: "#fff",
-    marginTop: 10,
+    color: "rgba(255,255,255,0.85)",
     fontSize: 14,
+    marginTop: 4,
     letterSpacing: 1,
   },
+
+  ctaBtn: {
+    alignSelf: "flex-start",
+    marginTop: 14,
+    borderWidth: 1.5,
+    borderColor: "#fff",
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+    borderRadius: 6,
+  },
+
+  ctaText: {
+    color: "#fff",
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 1.5,
+  },
+
   pagination: {
     position: "absolute",
-    bottom: 12,
+    bottom: 16,
     right: 20,
     flexDirection: "row",
+    gap: 6,
   },
-  bar: {
-    width: 28,
-    height: 3,
-    backgroundColor: "#000",
-    marginHorizontal: 3,
-  
+
+  dot: {
+    height: 4,
+    borderRadius: 2,
+  },
+
+  dotActive: {
+    width: 24,
+    backgroundColor: "#fff",
+  },
+
+  dotInactive: {
+    width: 8,
+    backgroundColor: "rgba(255,255,255,0.45)",
   },
 });
 
-
 export default Solar;
-
-

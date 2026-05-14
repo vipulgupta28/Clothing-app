@@ -8,17 +8,10 @@ import {
   TouchableOpacity,
   Dimensions,
 } from "react-native";
-import { useNavigation } from "@react-navigation/native";
-import { StackNavigationProp } from "@react-navigation/stack";
-import { RootStackParamList } from "../types";
 import { useRouter } from "expo-router";
 
-type AccessoriesNavigationProp = StackNavigationProp<RootStackParamList>;
 const { width } = Dimensions.get("window");
-
 const CARD_WIDTH = width * 0.6;
-
-const router = useRouter();
 
 interface ProductItem {
   id: string;
@@ -59,11 +52,12 @@ const products: ProductItem[] = [
 ];
 
 const Accessories: React.FC = () => {
-  const navigation = useNavigation<AccessoriesNavigationProp>();
+  const router = useRouter();
 
   const renderItem = ({ item }: { item: ProductItem }) => (
     <TouchableOpacity
       style={styles.card}
+      activeOpacity={0.85}
       onPress={() =>
         router.push({
           pathname: "/addtobag",
@@ -78,14 +72,12 @@ const Accessories: React.FC = () => {
     >
       <View style={styles.imageWrapper}>
         <Image source={{ uri: item.image }} style={styles.image} />
-
         {item.tag && (
           <View style={styles.tag}>
             <Text style={styles.tagText}>{item.tag}</Text>
           </View>
         )}
       </View>
-
       <Text style={styles.brand}>{item.brand}</Text>
       <Text style={styles.title}>{item.title}</Text>
       <Text style={styles.price}>{item.price}</Text>
@@ -98,7 +90,6 @@ const Accessories: React.FC = () => {
         <Text style={styles.heading}>ACCESSORIES</Text>
         <Text style={styles.seeAll}>See all</Text>
       </View>
-
       <FlatList
         key="accessories-horizontal"
         data={products}
@@ -112,12 +103,8 @@ const Accessories: React.FC = () => {
   );
 };
 
-
 const styles = StyleSheet.create({
-  container: {
-    marginTop: 30,
-  },
-
+  container: { marginTop: 30 },
   headerRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -125,67 +112,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     marginBottom: 20,
   },
-
-  heading: {
-    fontSize: 20,
-    fontWeight: "700",
-    letterSpacing: 1,
-  },
-
-  seeAll: {
-    color: "#aaa",
-    fontSize: 14,
-  },
-
-  card: {
-    width: width * 0.6,
-    marginRight: 16,
-  },
-
-  imageWrapper: {
-    position: "relative",
-  },
-
-  image: {
-    width: "100%",
-    height: 260,
-    borderRadius: 6,
-  },
-
+  heading: { fontSize: 20, fontWeight: "700", letterSpacing: 1 },
+  seeAll: { color: "#aaa", fontSize: 14 },
+  card: { width: CARD_WIDTH, marginRight: 16 },
+  imageWrapper: { position: "relative" },
+  image: { width: "100%", height: 260, borderRadius: 6 },
   tag: {
     position: "absolute",
     top: 10,
     right: 10,
-    backgroundColor: "black",
+    backgroundColor: "#000",
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
-
-  tagText: {
-    color: "#fff",
-    fontSize: 10,
-    fontWeight: "600",
-  },
-
-  brand: {
-    fontSize: 10,
-    color: "#888",
-    marginTop: 10,
-    textTransform: "uppercase",
-  },
-
-  title: {
-    fontSize: 15,
-    fontWeight: "700",
-    marginTop: 4,
-  },
-
-  price: {
-    marginTop: 6,
-    fontSize: 14,
-    fontWeight: "600",
-  },
+  tagText: { color: "#fff", fontSize: 10, fontWeight: "600" },
+  brand: { fontSize: 10, color: "#888", marginTop: 10, textTransform: "uppercase" },
+  title: { fontSize: 15, fontWeight: "700", marginTop: 4 },
+  price: { marginTop: 6, fontSize: 14, fontWeight: "600" },
 });
-
 
 export default Accessories;

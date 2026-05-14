@@ -1,5 +1,5 @@
-import React from "react";
-import { ScrollView, StyleSheet } from "react-native";
+import React, { useEffect, useRef } from "react";
+import { Animated, ScrollView, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Navbar from "@/components/Navbar";
 import Headline from "@/components/Headline";
@@ -12,10 +12,32 @@ import Sale from "@/components/Sale";
 import BrandFooter from "@/components/Footer";
 
 export default function HomeScreen() {
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const translateY = useRef(new Animated.Value(16)).current;
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 380,
+        useNativeDriver: true,
+      }),
+      Animated.timing(translateY, {
+        toValue: 0,
+        duration: 380,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, []);
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <Navbar />
-      <ScrollView contentContainerStyle={styles.container}>
+      <Animated.ScrollView
+        contentContainerStyle={styles.container}
+        style={{ opacity: fadeAnim, transform: [{ translateY }] }}
+        showsVerticalScrollIndicator={false}
+      >
         <Headline />
         <Solar />
         <Arrivals />
@@ -24,12 +46,12 @@ export default function HomeScreen() {
         <StyleMoodboard />
         <Sale />
         <BrandFooter />
-      </ScrollView>
+      </Animated.ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: "#fff" },
-  container: { paddingBottom: 20 },
+  container: { paddingBottom: 100 },
 });
